@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS CORE | Telecom Executive & NOC Telemetry</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        noc: {
+                            950: '#06090f',
+                            900: '#0b111e',
+                            850: '#101827',
+                            800: '#162033',
+                            700: '#23314c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars and range slider styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b111e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #23314c;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #33476d;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: #1e293b;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0b111e;
+            margin-top: -5px;
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+    </style>
+</head>
+<body class="bg-noc-950 text-slate-200 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 min-h-screen flex flex-col">
+
+    <!-- Top Navigation & Telemetry Header -->
+    <header class="border-b border-slate-800/80 bg-noc-900/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded bg-sky-500/10 border border-sky-500/30 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25zm.75-12h9v9h-9v-9z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold tracking-tight text-white text-sm sm:text-base">ANATOLIA TELCO GROUP</span>
+                        <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">AS47331 // 5G-SA CORE</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Executive Operations & NOC Telemetry</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetry Controls -->
+            <div class="flex items-center gap-3 sm:gap-5">
+                <div class="hidden md:flex items-center gap-2 text-xs font-mono text-slate-400 bg-noc-950 px-3 py-1.5 rounded border border-slate-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>TELEMETRY STREAM: LIVE</span>
+                    <span class="text-slate-600">|</span>
+                    <span id="utc-clock" class="text-slate-300">--:--:-- UTC</span>
+                </div>
+
+                <button id="poll-telemetry-btn" onclick="triggerManualTelemetryPoll()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium text-slate-200 border border-slate-700 transition-colors">
+                    <svg id="poll-icon" class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    <span>Poll Nodes</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Notification Banner (Replaces alert) -->
+        <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-noc-800 border border-sky-500/40 text-slate-100 px-4 py-3 rounded shadow-2xl flex items-center justify-between gap-4 transition-all">
+            <div class="flex items-center gap-2.5 text-xs font-mono">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                <span id="toast-message">Action completed.</span>
+            </div>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-mono">DISMISS</button>
+        </div>
+
+        <!-- 1. Executive KPI Summary Cards -->
+        <section aria-label="Executive KPIs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- KPI 1: Blended ARPU -->
+                <div class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 flex flex-col justify-between hover:border-slate-700 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Blended ARPU</span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+4.2% MoM</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <div class="text-2xl font-mono font-semibold text-white" id="kpi-arpu">$18.45</div>
+                        <span class="text-xs text-slate-500 font-mono">Target: $18.00</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>5G Tier Share: 64.2%</span>
+                        <span class="font-mono text-slate-300">Postpaid: 78%</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Monthly Churn Rate -->
+                <div class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 flex flex-col justify-between hover:border-slate-700 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Monthly Churn</span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">-14 bps</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <div class="text-2xl font-mono font-semibold text-white" id="kpi-churn">1.18%</div>
+                        <span class="text-xs text-slate-500 font-mono">Threshold: &lt;1.35%</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Voluntary: 0.89%</span>
+                        <span class="font-mono text-slate-300">Involuntary: 0.29%</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Core Network SLA Uptime -->
+                <div class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 flex flex-col justify-between hover:border-slate-700 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Core SLA Uptime</span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">5-NINES</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <div class="text-2xl font-mono font-semibold text-white" id="kpi-uptime">99.994%</div>
+                        <span class="text-xs text-slate-500 font-mono">30d Rolling</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Packet Loss: 0.002%</span>
+                        <span class="font-mono text-emerald-400">SLA Compliant</span>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Average RTT Latency -->
+                <div class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 flex flex-col justify-between hover:border-slate-700 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Avg Core Latency</span>
+                        <span id="latency-badge" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">OPTIMAL</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <div class="text-2xl font-mono font-semibold text-white"><span id="kpi-latency">11.4</span> <span class="text-sm font-normal text-slate-400">ms</span></div>
+                        <span class="text-xs text-slate-500 font-mono">P99: 18.2 ms</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Jitter: 1.1 ms</span>
+                        <span class="font-mono text-slate-300">UPF Edge Offload</span>
+                    </div>
+                </div>
+
+                <!-- KPI 5: Active 5G Subscribers -->
+                <div class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 flex flex-col justify-between hover:border-slate-700 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Active 5G Subs</span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+18.4k Net</span>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <div class="text-2xl font-mono font-semibold text-white" id="kpi-subs">2,418,900</div>
+                        <span class="text-xs text-slate-500 font-mono">SA + NSA</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Peak Traffic: 4.82 Tbps</span>
+                        <span class="font-mono text-slate-300">gNodeB: 14,210</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Grid: Left 8 Cols (Regional NOC Table + Incident Log) / Right 4 Cols (Revenue & Margin Simulator) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+            <!-- Left Column (8 cols) -->
+            <div class="xl:col-span-8 space-y-6">
+
+                <!-- 2. Interactive Regional Network Health & Node Status Table -->
+                <section class="bg-noc-900 border border-slate-800/90 rounded-lg overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-base font-semibold text-white tracking-tight">Regional Backbone & Core Node Health</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Real-time optical transit, UPF throughput utilization, and peering RTT</p>
+                        </div>
+
+                        <!-- Status Filter Controls -->
+                        <div class="flex flex-wrap items-center gap-1.5 bg-noc-950 p-1 rounded-md border border-slate-800" role="group" aria-label="Filter nodes by status">
+                            <button onclick="filterNodes('ALL')" data-filter="ALL" class="node-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-white transition-colors">
+                                All (<span id="count-all">6</span>)
+                            </button>
+                            <button onclick="filterNodes('Healthy')" data-filter="Healthy" class="node-filter-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition-colors">
+                                Healthy (<span id="count-healthy">4</span>)
+                            </button>
+                            <button onclick="filterNodes('Degraded')" data-filter="Degraded" class="node-filter-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition-colors">
+                                Degraded (<span id="count-degraded">1</span>)
+                            </button>
+                            <button onclick="filterNodes('Maintenance')" data-filter="Maintenance" class="node-filter-btn px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition-colors">
+                                Maintenance (<span id="count-maintenance">1</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 bg-noc-950/60 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                                    <th class="py-3 px-4">Regional Node / Pop</th>
+                                    <th class="py-3 px-4">Status</th>
+                                    <th class="py-3 px-4">Throughput Utilization</th>
+                                    <th class="py-3 px-4 text-right">RTT Latency</th>
+                                    <th class="py-3 px-4 text-right">Active Sessions</th>
+                                    <th class="py-3 px-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nodes-table-body" class="divide-y divide-slate-800/70 text-sm">
+                                <!-- Populated via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 4. Incident & Maintenance Log with Severity Tags & Triage Actions -->
+                <section class="bg-noc-900 border border-slate-800/90 rounded-lg overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-semibold text-white tracking-tight">NOC Incident & Change Control Log</h2>
+                                <span id="open-incidents-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">3 ACTIVE</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">Automated alarm correlation and scheduled maintenance windows</p>
+                        </div>
+                        <button onclick="injectSimulatedFault()" class="self-start sm:self-auto px-3 py-1.5 rounded bg-noc-800 hover:bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 transition-colors">
+                            + Simulate BGP Flap
+                        </button>
+                    </div>
+
+                    <div id="incident-list" class="divide-y divide-slate-800/80">
+                        <!-- Populated via JavaScript -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Right Column (4 cols): 3. Interactive Plan & Revenue Mix Simulator / Tariff Margin Calculator -->
+            <div class="xl:col-span-4">
+                <section class="bg-noc-900 border border-slate-800/90 rounded-lg p-4 sm:p-5 sticky top-20 space-y-5">
+                    <div class="border-b border-slate-800 pb-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">UNIT ECONOMICS MODELER</span>
+                            <button onclick="resetSimulator()" class="text-xs font-mono text-slate-400 hover:text-white underline decoration-slate-600">Reset Baseline</button>
+                        </div>
+                        <h2 class="text-base font-semibold text-white tracking-tight mt-1">Tariff Mix & EBITDA Margin Simulator</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Model ARPU elasticity, 5G data tier pricing, and retention impact on monthly EBITDA.</p>
+                    </div>
+
+                    <!-- Simulator Controls -->
+                    <div class="space-y-4">
+                        <!-- Control 1: 5G Unlimited / Pro Tier Price -->
+                        <div class="bg-noc-950/70 p-3.5 rounded-md border border-slate-800/90">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="sim-price" class="text-xs font-medium text-slate-300">5G Pro Tier Monthly Tariff</label>
+                                <span id="sim-price-val" class="text-sm font-mono font-semibold text-sky-400">$22.00</span>
+                            </div>
+                            <input type="range" id="sim-price" min="15" max="35" step="0.50" value="22.00" class="w-full" oninput="updateSimulator()">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>$15.00 (Aggressive)</span>
+                                <span>$35.00 (Premium)</span>
+                            </div>
+                        </div>
+
+                        <!-- Control 2: Active Subscriber Base -->
+                        <div class="bg-noc-950/70 p-3.5 rounded-md border border-slate-800/90">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="sim-subs" class="text-xs font-medium text-slate-300">Total Active Subscribers</label>
+                                <span id="sim-subs-val" class="text-sm font-mono font-semibold text-sky-400">2.42M</span>
+                            </div>
+                            <input type="range" id="sim-subs" min="1.80" max="3.50" step="0.02" value="2.42" class="w-full" oninput="updateSimulator()">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>1.80M</span>
+                                <span>3.50M</span>
+                            </div>
+                        </div>
+
+                        <!-- Control 3: 5G High-Tier Penetration Mix -->
+                        <div class="bg-noc-950/70 p-3.5 rounded-md border border-slate-800/90">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="sim-mix" class="text-xs font-medium text-slate-300">5G Pro Tier Mix (% of Base)</label>
+                                <span id="sim-mix-val" class="text-sm font-mono font-semibold text-sky-400">64%</span>
+                            </div>
+                            <input type="range" id="sim-mix" min="30" max="90" step="1" value="64" class="w-full" oninput="updateSimulator()">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>30% (Base $12.10)</span>
+                                <span>90% High-ARPU</span>
+                            </div>
+                        </div>
+
+                        <!-- Control 4: Churn Reduction Target -->
+                        <div class="bg-noc-950/70 p-3.5 rounded-md border border-slate-800/90">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="sim-churn-delta" class="text-xs font-medium text-slate-300">Churn Reduction Target (bps)</label>
+                                <span id="sim-churn-val" class="text-sm font-mono font-semibold text-emerald-400">-15 bps</span>
+                            </div>
+                            <input type="range" id="sim-churn-delta" min="0" max="50" step="5" value="15" class="w-full" oninput="updateSimulator()">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>0 bps (1.18% Churn)</span>
+                                <span>-50 bps (0.68% Churn)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-Time Financial Outputs -->
+                    <div class="bg-noc-950 border border-slate-800 rounded-lg p-4 space-y-3.5">
+                        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+                            <div>
+                                <div class="text-[11px] font-mono uppercase text-slate-400">Projected MRR</div>
+                                <div id="out-mrr" class="text-2xl font-mono font-bold text-white mt-0.5">$44.63M</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[11px] font-mono uppercase text-slate-400">vs. Baseline</div>
+                                <div id="out-mrr-delta" class="text-sm font-mono font-semibold text-emerald-400 mt-1">+$0.00M</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <div class="text-[11px] font-mono text-slate-400">Simulated ARPU</div>
+                                <div id="out-arpu" class="text-base font-mono font-semibold text-slate-100 mt-0.5">$18.44</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-mono text-slate-400">EBITDA Margin</div>
+                                <div id="out-ebitda-pct" class="text-base font-mono font-semibold text-sky-400 mt-0.5">43.8%</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-mono text-slate-400">Monthly EBITDA</div>
+                                <div id="out-ebitda-val" class="text-base font-mono font-semibold text-white mt-0.5">$19.55M</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-mono text-slate-400">Retained LTV Impact</div>
+                                <div id="out-ltv-impact" class="text-base font-mono font-semibold text-emerald-400 mt-0.5">+$1.42M/yr</div>
+                            </div>
+                        </div>
+
+                        <!-- EBITDA Margin Visual Bar -->
+                        <div class="pt-2">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+                                <span>OPEX / Spectrum / Transit</span>
+                                <span>EBITDA Margin</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+                                <div id="bar-opex" class="bg-slate-600 h-full transition-all duration-300" style="width: 56.2%"></div>
+                                <div id="bar-ebitda" class="bg-sky-400 h-full transition-all duration-300" style="width: 43.8%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="applySimulationToBoard()" class="w-full py-2.5 px-4 rounded bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-xs font-semibold tracking-wide uppercase transition-colors shadow-lg shadow-sky-950/50">
+                        Commit Target Scenario to Executive KPIs
+                    </button>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 bg-noc-900/50 py-4 px-4 sm:px-6 lg:px-8 mt-8">
+        <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-slate-500">
+            <div>SYS_ID: NOC-EXEC-01 // MPLS/SRv6 BACKBONE TELEMETRY</div>
+            <div>CONFIDENTIAL — INTERNAL EXECUTIVE & OPERATIONS USE ONLY</div>
+        </div>
+    </footer>
+
+    <script>
+        // --- State & Initial Data ---
+        let currentFilter = 'ALL';
+
+        const regionalNodes = [
+            {
+                id: 'IST-CORE-01',
+                name: 'Istanbul Core',
+                role: 'Primary IXP & International Subsea Gateway',
+                status: 'Healthy',
+                capacityGbps: 2400,
+                usedGbps: 1848,
+                latencyMs: 6.2,
+                sessions: '942,110'
+            },
+            {
+                id: 'ANK-EDGE-02',
+                name: 'Ankara Edge',
+                role: 'Central Anatolia 5G-SA UPF & Gov Cloud',
+                status: 'Healthy',
+                capacityGbps: 1600,
+                usedGbps: 1088,
+                latencyMs: 9.8,
+                sessions: '614,320'
+            },
+            {
+                id: 'IZM-GW-01',
+                name: 'Izmir Gateway',
+                role: 'Aegean Submarine Cable Landing & Peering',
+                status: 'Degraded',
+                capacityGbps: 1200,
+                usedGbps: 1092,
+                latencyMs: 24.6,
+                sessions: '412,850'
+            },
+            {
+                id: 'BRS-MET-04',
+                name: 'Bursa Metro',
+                role: 'Industrial IoT & Automotive Private 5G Slice',
+                status: 'Healthy',
+                capacityGbps: 800,
+                usedGbps: 496,
+                latencyMs: 8.4,
+                sessions: '238,400'
+            },
+            {
+                id: 'AYT-HUB-02',
+                name: 'Antalya Hub',
+                role: 'Mediterranean Roaming & Optical Ring',
+                status: 'Maintenance',
+                capacityGbps: 800,
+                usedGbps: 280,
+                latencyMs: 14.1,
+                sessions: '124,900'
+            },
+            {
+                id: 'ADN-POP-01',
+                name: 'Adana South PoP',
+                role: 'Eastern Transit & Regional Aggregation',
+                status: 'Healthy',
+                capacityGbps: 600,
+                usedGbps: 342,
+                latencyMs: 13.5,
+                sessions: '86,320'
+            }
+        ];
+
+        let incidents = [
+            {
+                id: 'INC-8841',
+                severity: 'CRITICAL',
+                node: 'IZM-GW-01',
+                title: 'DWDM Optical Attenuation on Izmir–Athens Span B',
+                detail: 'Traffic rerouted via Istanbul backup ring. Utilization at 91%; RTT elevated (+14.2ms).',
+                timestamp: '14m ago',
+                status: 'OPEN'
+            },
+            {
+                id: 'INC-8839',
+                severity: 'MAJOR',
+                node: 'IST-CORE-01',
+                title: 'Diameter Roaming Signaling Burst (EU-West Peer)',
+                detail: 'Rate-limiting applied on S6a interface; zero dropped PDP contexts.',
+                timestamp: '48m ago',
+                status: 'ACKNOWLEDGED'
+            },
+            {
+                id: 'CHG-2094',
+                severity: 'MAINTENANCE',
+                node: 'AYT-HUB-02',
+                title: 'Nokia 7750 SR-14s Line Card Firmware Upgrade',
+                detail: 'Scheduled maintenance window (01:00–04:00 UTC). BGP graceful restart active.',
+                timestamp: '2h ago',
+                status: 'IN PROGRESS'
+            }
+        ];
+
+        // --- Clock & Toast Utilities ---
+        function updateClock() {
+            const now = new Date();
+            const utcString = now.toISOString().substring(11, 19) + ' UTC';
+            document.getElementById('utc-clock').textContent = utcString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        let toastTimeout;
+        function showToast(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 4000);
+        }
+
+        function hideToast() {
+            document.getElementById('toast-banner').classList.add('hidden');
+        }
+
+        // --- Render Regional Nodes Table ---
+        function renderNodesTable() {
+            const tbody = document.getElementById('nodes-table-body');
+            tbody.innerHTML = '';
+
+            // Update filter counts
+            document.getElementById('count-all').textContent = regionalNodes.length;
+            document.getElementById('count-healthy').textContent = regionalNodes.filter(n => n.status === 'Healthy').length;
+            document.getElementById('count-degraded').textContent = regionalNodes.filter(n => n.status === 'Degraded').length;
+            document.getElementById('count-maintenance').textContent = regionalNodes.filter(n => n.status === 'Maintenance').length;
+
+            const filtered = currentFilter === 'ALL'
+                ? regionalNodes
+                : regionalNodes.filter(n => n.status === currentFilter);
+
+            filtered.forEach(node => {
+                const utilPct = Math.round((node.usedGbps / node.capacityGbps) * 100);
+
+                let statusBadge = '';
+                let barColor = 'bg-emerald-400';
+                let latencyColor = 'text-slate-200';
+
+                if (node.status === 'Healthy') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Healthy</span>`;
+                } else if (node.status === 'Degraded') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>Degraded</span>`;
+                    barColor = 'bg-rose-500';
+                    latencyColor = 'text-rose-400 font-semibold';
+                } else {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Maintenance</span>`;
+                    barColor = 'bg-amber-400';
+                }
+
+                if (utilPct > 85 && node.status !== 'Degraded') {
+                    barColor = 'bg-amber-400';
+                }
+
+                const actionBtn = node.status === 'Degraded'
+                    ? `<button onclick="rerouteNodeTraffic('${node.id}')" class="px-2.5 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-mono transition-colors">Failover BGP</button>`
+                    : `<button onclick="pingNodeDiagnostics('${node.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-mono transition-colors">Trace</button>`;
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-noc-850/70 transition-colors';
+                row.innerHTML = `
+                    <td class="py-3.5 px-4">
+                        <div class="font-medium text-white">${node.name}</div>
+                        <div class="text-xs font-mono text-slate-400">${node.id} · <span class="font-sans text-slate-500">${node.role}</span></div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        ${statusBadge}
+                    </td>
+                    <td class="py-3.5 px-4 min-w-[180px]">
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span class="text-slate-300">${node.usedGbps} / ${node.capacityGbps} Gbps</span>
+                            <span class="${utilPct > 85 ? 'text-rose-400 font-semibold' : 'text-slate-400'}">${utilPct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${utilPct}%"></div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-mono text-xs ${latencyColor} whitespace-nowrap">
+                        ${node.latencyMs.toFixed(1)} ms
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-mono text-xs text-slate-300 whitespace-nowrap">
+                        ${node.sessions}
+                    </td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        ${actionBtn}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // Recalculate Average Latency KPI dynamically
+            const avgLat = regionalNodes.reduce((sum, n) => sum + n.latencyMs, 0) / regionalNodes.length;
+            document.getElementById('kpi-latency').textContent = avgLat.toFixed(1);
+            const latBadge = document.getElementById('latency-badge');
+            if (avgLat > 13.0) {
+                latBadge.textContent = 'ELEVATED';
+                latBadge.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            } else {
+                latBadge.textContent = 'OPTIMAL';
+                latBadge.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            }
+        }
+
+        function filterNodes(status) {
+            currentFilter = status;
+            document.querySelectorAll('.node-filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-filter') === status) {
+                    btn.classList.add('bg-slate-800', 'text-white');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('bg-slate-800', 'text-white');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            renderNodesTable();
+        }
+
+        function rerouteNodeTraffic(nodeId) {
+            const node = regionalNodes.find(n => n.id === nodeId);
+            if (!node) return;
+            node.status = 'Healthy';
+            node.usedGbps = Math.round(node.capacityGbps * 0.68);
+            node.latencyMs = 10.4;
+            renderNodesTable();
+            showToast(`BGP MED adjusted on ${nodeId}: Traffic balanced & latency stabilized at 10.4ms.`);
+        }
+
+        function pingNodeDiagnostics(nodeId) {
+            const node = regionalNodes.find(n => n.id === nodeId);
+            if (!node) return;
+            showToast(`MPLS LSP Trace [${nodeId}]: 0% packet loss across 100 ICMP probes (RTT ${node.latencyMs.toFixed(1)}ms).`);
+        }
+
+        function triggerManualTelemetryPoll() {
+            const icon = document.getElementById('poll-icon');
+            icon.classList.add('animate-spin');
+
+            regionalNodes.forEach(node => {
+                // Slight realistic jitter in utilization and latency
+                const deltaGbps = Math.floor((Math.random() - 0.48) * 35);
+                node.usedGbps = Math.max(120, Math.min(node.capacityGbps - 20, node.usedGbps + deltaGbps));
+                const deltaLat = (Math.random() - 0.5) * 0.6;
+                node.latencyMs = Math.max(4.5, +(node.latencyMs + deltaLat).toFixed(1));
+            });
+
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+                renderNodesTable();
+                showToast('SNMP / gNMI streaming telemetry refreshed across 6 regional PoPs.');
+            }, 400);
+        }
+
+        // --- Render Incident & Triage Log ---
+        function renderIncidents() {
+            const container = document.getElementById('incident-list');
+            container.innerHTML = '';
+
+            const activeCount = incidents.filter(i => i.status !== 'RESOLVED').length;
+            document.getElementById('open-incidents-badge').textContent = `${activeCount} ACTIVE`;
+
+            if (incidents.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-xs font-mono text-slate-500">NO ACTIVE INCIDENTS IN QUEUE</div>`;
+                return;
+            }
+
+            incidents.forEach(inc => {
+                let sevBadge = '';
+                if (inc.severity === 'CRITICAL') {
+                    sevBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">CRITICAL</span>`;
+                } else if (inc.severity === 'MAJOR') {
+                    sevBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">MAJOR</span>`;
+                } else {
+                    sevBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">MAINTENANCE</span>`;
+                }
+
+                const isResolved = inc.status === 'RESOLVED';
+                const item = document.createElement('div');
+                item.className = `p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${isResolved ? 'opacity-50 bg-noc-950/40' : 'hover:bg-noc-850/50'}`;
+
+                item.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${sevBadge}
+                            <span class="text-xs font-mono text-slate-400">${inc.id}</span>
+                            <span class="text-slate-600">•</span>
+                            <span class="text-xs font-mono text-sky-400">${inc.node}</span>
+                            <span class="text-slate-600">•</span>
+                            <span class="text-xs font-mono text-slate-500">${inc.timestamp}</span>
+                        </div>
+                        <div class="text-sm font-medium text-white">${inc.title}</div>
+                        <p class="text-xs text-slate-400">${inc.detail}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${!isResolved ? `
+                            ${inc.status === 'OPEN' ? `<button onclick="triageIncident('${inc.id}', 'ACKNOWLEDGED')" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 border border-slate-700 transition-colors">Acknowledge</button>` : `<span class="text-[11px] font-mono text-amber-400 px-2">ACK'D</span>`}
+                            <button onclick="triageIncident('${inc.id}', 'RESOLVED')" class="px-2.5 py-1.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-mono text-emerald-400 border border-emerald-500/30 transition-colors">Resolve</button>
+                        ` : `<span class="text-xs font-mono text-emerald-500">RESOLVED</span>`}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function triageIncident(id, newStatus) {
+            const inc = incidents.find(i => i.id === id);
+            if (!inc) return;
+            inc.status = newStatus;
+            renderIncidents();
+            showToast(`Ticket ${id} transitioned to ${newStatus}.`);
+        }
+
+        function injectSimulatedFault() {
+            const faultId = 'INC-' + Math.floor(8850 + Math.random() * 140);
+            incidents.unshift({
+                id: faultId,
+                severity: 'MAJOR',
+                node: 'ANK-EDGE-02',
+                title: 'BGP Session Flapping on UPF-04 Peering Interface',
+                detail: 'BFD hold-timer expired (3x 50ms). Auto-dampening engaged; monitoring route convergence.',
+                timestamp: 'Just now',
+                status: 'OPEN'
+            });
+            renderIncidents();
+            showToast(`New NOC alarm ingested: ${faultId} on ANK-EDGE-02.`);
+        }
+
+        // --- 3. Interactive Plan & Revenue Mix Simulator ---
+        const BASELINE_MRR = 44.63; // $M
+        const BASE_STANDARD_ARPU = 12.10; // Standard 4G/5G Lite tier
+
+        function updateSimulator() {
+            const proPrice = parseFloat(document.getElementById('sim-price').value);
+            const totalSubsM = parseFloat(document.getElementById('sim-subs').value);
+            const proMixPct = parseInt(document.getElementById('sim-mix').value, 10);
+            const churnReductionBps = parseInt(document.getElementById('sim-churn-delta').value, 10);
+
+            // Update slider labels
+            document.getElementById('sim-price-val').textContent = `$${proPrice.toFixed(2)}`;
+            document.getElementById('sim-subs-val').textContent = `${totalSubsM.toFixed(2)}M`;
+            document.getElementById('sim-mix-val').textContent = `${proMixPct}%`;
+            document.getElementById('sim-churn-val').textContent = `-${churnReductionBps} bps`;
+
+            // Calculate Blended ARPU
+            const proShare = proMixPct / 100;
+            const stdShare = 1 - proShare;
+            const simulatedArpu = (proShare * proPrice) + (stdShare * BASE_STANDARD_ARPU);
+
+            // Calculate MRR ($ Millions)
+            const projectedMrr = simulatedArpu * totalSubsM;
+            const mrrDelta = projectedMrr - BASELINE_MRR;
+
+            // Telecom Margin Economics:
+            // High fixed network OPEX ($21.5M/mo) + variable interconnect/spectrum cost (~14% of revenue)
+            const fixedNetworkOpex = 21.50;
+            const variableCost = projectedMrr * 0.14;
+            const totalOpex = fixedNetworkOpex + variableCost;
+            const monthlyEbitda = Math.max(0, projectedMrr - totalOpex);
+            const ebitdaMarginPct = (monthlyEbitda / projectedMrr) * 100;
+
+            // Annualized Retained LTV impact from churn reduction
+            const savedSubsM = totalSubsM * (churnReductionBps / 10000);
+            const annualRetainedLtvM = savedSubsM * simulatedArpu * 12;
+
+            // Update DOM outputs
+            document.getElementById('out-mrr').textContent = `$${projectedMrr.toFixed(2)}M`;
+
+            const deltaEl = document.getElementById('out-mrr-delta');
+            deltaEl.textContent = `${mrrDelta >= 0 ? '+' : ''}$${mrrDelta.toFixed(2)}M`;
+            deltaEl.className = `text-sm font-mono font-semibold mt-1 ${mrrDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('out-arpu').textContent = `$${simulatedArpu.toFixed(2)}`;
+            document.getElementById('out-ebitda-pct').textContent = `${ebitdaMarginPct.toFixed(1)}%`;
+            document.getElementById('out-ebitda-val').textContent = `$${monthlyEbitda.toFixed(2)}M`;
+            document.getElementById('out-ltv-impact').textContent = `+$${annualRetainedLtvM.toFixed(2)}M/yr`;
+
+            // Update visual bar
+            const clampedEbitda = Math.min(85, Math.max(5, ebitdaMarginPct));
+            document.getElementById('bar-ebitda').style.width = `${clampedEbitda}%`;
+            document.getElementById('bar-opex').style.width = `${100 - clampedEbitda}%`;
+        }
+
+        function resetSimulator() {
+            document.getElementById('sim-price').value = 22.00;
+            document.getElementById('sim-subs').value = 2.42;
+            document.getElementById('sim-mix').value = 64;
+            document.getElementById('sim-churn-delta').value = 15;
+            updateSimulator();
+            showToast('Tariff & EBITDA simulator reset to Q4 baseline.');
+        }
+
+        function applySimulationToBoard() {
+            const simArpu = document.getElementById('out-arpu').textContent;
+            const totalSubsM = parseFloat(document.getElementById('sim-subs').value);
+            const churnReductionBps = parseInt(document.getElementById('sim-churn-delta').value, 10);
+
+            const newChurn = Math.max(0.45, 1.18 - (churnReductionBps / 100)).toFixed(2);
+            const formattedSubs = Math.round(totalSubsM * 1000000).toLocaleString('en-US');
+
+            document.getElementById('kpi-arpu').textContent = simArpu;
+            document.getElementById('kpi-subs').textContent = formattedSubs;
+            document.getElementById('kpi-churn').textContent = `${newChurn}%`;
+
+            showToast(`Executive KPIs updated: Target ARPU ${simArpu}, Churn ${newChurn}%, Base ${formattedSubs}.`);
+        }
+
+        // --- Initialize Dashboard ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderNodesTable();
+            renderIncidents();
+            updateSimulator();
+        });
+    </script>
+</body>
+</html>
