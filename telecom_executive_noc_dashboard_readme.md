@@ -1,5 +1,7 @@
 # NEXUS CORE — Telecom Executive & NOC Telemetry Dashboard
 
+web link: https://telconocdashboard.vercel.app/
+
 An enterprise-grade, single-file **Telecom Operations & Network Operations Center (NOC) Executive Dashboard** built for real-time network telemetry monitoring, regional backbone node triage, and telecom unit-economics modeling.
 
 ---
